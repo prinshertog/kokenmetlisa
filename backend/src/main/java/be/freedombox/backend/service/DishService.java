@@ -30,7 +30,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class DishService {
@@ -50,11 +53,15 @@ public class DishService {
             if (file.getContentType() == null || !file.getContentType().startsWith("image/")) {
                 throw new IllegalArgumentException("Uploaded file is not an image");
             }
+            // De server kiest de bestandsnaam: een naam uit de request wordt nooit als pad gebruikt.
+            String imageName = generateImageName(file);
             BufferedImage image = convertToBufferedImage(file);
             BufferedImage resizedImage = resizeImage(image, 600, 600);
-            fileService.saveImage(resizedImage, dishRequest.getImageName());
-            fileService.saveFile(file, "full-" + dishRequest.getImageName());
-            dishRepository.save(Mapper.toDish(dishRequest));
+            fileService.saveImage(resizedImage, imageName);
+            fileService.saveFile(file, "full-" + imageName);
+            Dish dish = Mapper.toDish(dishRequest);
+            dish.setImageName(imageName);
+            dishRepository.save(dish);
         } catch (Exception e) {
             throw new DishException("Failed to create dish: " + e.getMessage());
         }
@@ -102,12 +109,15 @@ public class DishService {
             if (file.getContentType() == null || !file.getContentType().startsWith("image/")) {
                 throw new IllegalArgumentException("Uploaded file is not an image");
             }
-            fileService.deleteFile(dish.getImageName());
-            dish.setImageName(dishUpdateRequest.getImageName());
+            String oldImageName = dish.getImageName();
+            String imageName = generateImageName(file);
             BufferedImage image = convertToBufferedImage(file);
             BufferedImage resizedImage = resizeImage(image, 600, 600);
-            fileService.saveImage(resizedImage, dishUpdateRequest.getImageName());
-            fileService.saveFile(file, "full-" + dishUpdateRequest.getImageName());
+            fileService.saveImage(resizedImage, imageName);
+            fileService.saveFile(file, "full-" + imageName);
+            dish.setImageName(imageName);
+            fileService.deleteFile(oldImageName);
+            if (oldImageName != null) fileService.deleteFile("full-" + oldImageName);
         }
 
         dishRepository.save(dish);
@@ -122,6 +132,22 @@ public class DishService {
                 .stream()
                 .map(Mapper::toDishDTO)
                 .toList().reversed();
+    }
+
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "gif", "webp");
+
+    /** Unieke, veilige bestandsnaam: tijdstempel + UUID + toegelaten extensie. */
+    static String generateImageName(MultipartFile file) {
+        String extension = "jpg";
+        String original = file.getOriginalFilename();
+        if (original != null) {
+            int dot = original.lastIndexOf('.');
+            if (dot >= 0 && dot < original.length() - 1) {
+                String candidate = original.substring(dot + 1).toLowerCase(Locale.ROOT);
+                if (ALLOWED_EXTENSIONS.contains(candidate)) extension = candidate;
+            }
+        }
+        return System.currentTimeMillis() + "-" + UUID.randomUUID() + "." + extension;
     }
 
     private BufferedImage resizeImage(BufferedImage originalImage, int targetWidth, int targetHeight) throws FileException {

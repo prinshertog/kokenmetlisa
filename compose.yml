@@ -21,6 +21,9 @@ services:
       SPRING_DATASOURCE_USERNAME: dishes_user
       SPRING_DATASOURCE_PASSWORD: dishes_password
       CREATE_ADMIN_USER: "false"
+      # Verplicht, uit .env naast compose.yml (niet in git): openssl rand -base64 48
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET ontbreekt}
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
     depends_on:
       - postgres
     healthcheck:

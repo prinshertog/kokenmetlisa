@@ -14,6 +14,6 @@ public class DishRequest {
     @NotBlank
     private String description;
     private List<String> categories;
-    @NotBlank
+    /** Genegeerd: de server bepaalt de bestandsnaam zelf. Blijft staan voor compatibiliteit. */
     private String imageName;
 }

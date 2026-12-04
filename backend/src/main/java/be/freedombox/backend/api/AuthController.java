@@ -4,20 +4,18 @@ import be.freedombox.backend.dto.AuthDTO;
 import be.freedombox.backend.request.AuthRequest;
 import be.freedombox.backend.service.UserService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/login")
 public class AuthController {
-    private UserService userService;
+    private final UserService userService;
 
-    @Autowired
     public AuthController(UserService userService) {
         this.userService = userService;
     }
@@ -28,15 +26,14 @@ public class AuthController {
         return userService.authenticate(authRequest);
     }
 
+    /** success=true als de JwtFilter de token aanvaard heeft (handtekening, vervaldatum, gebruiker, versie). */
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
-    public Map<String, Boolean> isAuthenticated(@RequestHeader(value = "Authorization") @NotBlank String authorizationHeader) {
-        Map<String, Boolean> response = new HashMap<>();
-        if (userService.isAuthenticated(authorizationHeader)) {
-            response.put("success", true);
-        } else {
-            response.put("success", false);
-        }
-        return response;
+    public Map<String, Boolean> isAuthenticated(Authentication authentication) {
+        boolean ok = authentication != null
+                && authentication.isAuthenticated()
+                && !(authentication instanceof AnonymousAuthenticationToken)
+                && !authentication.getAuthorities().isEmpty();
+        return Map.of("success", ok);
     }
 }

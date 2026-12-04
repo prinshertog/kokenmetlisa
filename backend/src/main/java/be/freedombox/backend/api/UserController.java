@@ -6,48 +6,50 @@ import be.freedombox.backend.request.UserRequest;
 import be.freedombox.backend.service.UserService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/** Toegang per endpoint staat in SecurityConfig: /users/password en /users/logout voor elke rol, de rest alleen ADMIN. */
 @RestController
 @RequestMapping("/users")
 public class UserController {
-    private UserService userService;
+    private final UserService userService;
 
-    @Autowired
     public UserController(UserService userService) {
         this.userService = userService;
     }
 
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
-    public List<UserDTO> allUsers(@RequestHeader(value = "Authorization") @NotBlank String authorizationHeader) {
-        List<UserDTO> users = userService.all(authorizationHeader);
-        return users;
+    public List<UserDTO> allUsers() {
+        return userService.all();
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.OK)
-    public HttpStatus addUser(@RequestHeader(value = "Authorization") @NotBlank String authorizationHeader,
-                                              @RequestBody @Valid UserRequest userRequest) {
-        userService.create(authorizationHeader, userRequest);
-        return HttpStatus.CREATED;
+    @ResponseStatus(HttpStatus.CREATED)
+    public void addUser(@RequestBody @Valid UserRequest userRequest) {
+        userService.create(userRequest);
     }
 
     @PutMapping("/password")
     @ResponseStatus(HttpStatus.OK)
-    public void updateUser(@RequestHeader(value = "Authorization") @NotBlank String authorizationHeader,
-                                                 @RequestBody @Valid ChangePasswordDTO changePasswordDTO) {
-        userService.changePassword(authorizationHeader, changePasswordDTO);
+    public void updatePassword(Authentication authentication,
+                               @RequestBody @Valid ChangePasswordDTO changePasswordDTO) {
+        userService.changePassword(authentication.getName(), changePasswordDTO);
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(Authentication authentication) {
+        userService.logout(authentication.getName());
     }
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.OK)
-    public void deleteUser(@RequestHeader(value = "Authorization") @NotBlank String authorizationHeader,
-                                                 @RequestBody @NotBlank String username) {
-        userService.delete(authorizationHeader, username);
+    public void deleteUser(Authentication authentication, @RequestBody @NotBlank String username) {
+        userService.delete(authentication.getName(), username.trim());
     }
 }

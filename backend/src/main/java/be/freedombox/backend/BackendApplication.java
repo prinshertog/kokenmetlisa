@@ -1,6 +1,8 @@
 package be.freedombox.backend;
 
+import be.freedombox.backend.domain.Role;
 import be.freedombox.backend.domain.User;
+import be.freedombox.backend.service.UserService;
 import be.freedombox.backend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
@@ -28,9 +30,15 @@ public class BackendApplication {
         return args -> {
             if (createAdminUser) {
                 if (!userRepository.existsByUsername("admin")) {
-                    User user = new User("admin", encoder.encode("test123"), "ADMIN");
+                    // Geen standaardwachtwoord in de code: het moet uit de omgeving komen.
+                    String password = System.getenv("ADMIN_PASSWORD");
+                    if (password == null || password.length() < UserService.MIN_PASSWORD_LENGTH) {
+                        throw new IllegalStateException("CREATE_ADMIN_USER=true vereist ADMIN_PASSWORD (minstens "
+                                + UserService.MIN_PASSWORD_LENGTH + " tekens)");
+                    }
+                    User user = new User("admin", encoder.encode(password), Role.ADMIN.name());
                     userRepository.save(user);
-                    System.out.println("Created user: " + user);
+                    System.out.println("Created admin user: " + user.getUsername());
                 } else {
                     System.out.println("User already exists");
                 }
