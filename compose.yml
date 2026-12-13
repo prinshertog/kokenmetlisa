@@ -35,7 +35,7 @@ services:
       timeout: 5s
       retries: 3
     volumes:
-      - files:/app/Files
+      - ./files:/app/Files
     ports:
       - 8080:8080
 
@@ -55,7 +55,3 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-
-volumes:
-  files:
-
