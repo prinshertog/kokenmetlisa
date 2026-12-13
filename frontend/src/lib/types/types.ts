@@ -7,7 +7,7 @@ export interface Category {
 
 export interface CreateCategory {
     name: string,
-    parentCategory?: string
+    parentCategoryName?: string
 }
 
 export interface Dish {
@@ -16,4 +16,14 @@ export interface Dish {
     description: string,
     categories: Array<Category>,
     imageName: string
+}
+
+export interface InspirationDish {
+    id: number,
+    title: string,
+    shortDescription?: string,
+    imageUrl?: string,
+    categories: Array<Category>,
+    sourceName: string,
+    externalUrl?: string
 }

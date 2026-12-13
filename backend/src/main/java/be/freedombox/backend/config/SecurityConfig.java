@@ -54,6 +54,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/file/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/category").permitAll()
                         .requestMatchers(HttpMethod.GET, "/dishes", "/dishes/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/inspirationDishes", "/inspirationDishes/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/login").permitAll()
@@ -65,7 +66,8 @@ public class SecurityConfig {
                         // gebruikersbeheer: alleen admin
                         .requestMatchers("/users", "/users/**").hasRole(ADMIN)
                         // gerechten en categorieën beheren
-                        .requestMatchers("/dishes", "/dishes/**", "/category", "/category/**").hasAnyRole(ADMIN, USER)
+                        .requestMatchers("/dishes", "/dishes/**", "/category", "/category/**",
+                                "/inspirationDishes", "/inspirationDishes/**").hasAnyRole(ADMIN, USER)
                         .anyRequest().denyAll()
                 ).addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 

@@ -9,12 +9,14 @@ services:
       POSTGRES_DB: dishes
     volumes:
       - ./postgresql:/var/lib/postgresql
+    ports:
+      - 5432:5432
 
   backend:
     #image: prinshertog/kokenmetlisa-backend:52-add-pagination-for-the-application-for-a-smooth-experience
     build:
       context: backend
-    # container_name: kokenmetlisa-backend
+    container_name: kokenmetlisa-backend
     restart: always
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dishes
@@ -41,7 +43,6 @@ services:
     #image: prinshertog/kokenmetlisa-frontend:52-add-pagination-for-the-application-for-a-smooth-experience
     build:
       context: frontend
-    #  no_cache: true
     container_name: kokenmetlisa-frontend
     restart: always
     ports:
@@ -57,3 +58,4 @@ services:
 
 volumes:
   files:
+
