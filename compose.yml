@@ -9,18 +9,24 @@ services:
       POSTGRES_DB: dishes
     volumes:
       - ./postgresql:/var/lib/postgresql
+    ports:
+      - 5432:5432
 
   backend:
-    image: prinshertog/kokenmetlisa-backend:52-add-pagination-for-the-application-for-a-smooth-experience
-    # build:
-    #  context: backend
-    # container_name: kokenmetlisa-backend
+    #image: prinshertog/kokenmetlisa-backend:52-add-pagination-for-the-application-for-a-smooth-experience
+    build:
+      context: backend
+    container_name: kokenmetlisa-backend
     restart: always
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dishes
       SPRING_DATASOURCE_USERNAME: dishes_user
       SPRING_DATASOURCE_PASSWORD: dishes_password
-      CREATE_ADMIN_USER: "false"
+      CREATE_ADMIN_USER: "true"
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD ontbreekt}
+      # Verplicht, uit .env naast compose.yml (niet in git): openssl rand -base64 48
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET ontbreekt}
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
     depends_on:
       - postgres
     healthcheck:
@@ -34,10 +40,9 @@ services:
       - 8080:8080
 
   frontend:
-    image: prinshertog/kokenmetlisa-frontend:52-add-pagination-for-the-application-for-a-smooth-experience
-    # build:
-    #  context: frontend
-    #  no_cache: true
+    #image: prinshertog/kokenmetlisa-frontend:52-add-pagination-for-the-application-for-a-smooth-experience
+    build:
+      context: frontend
     container_name: kokenmetlisa-frontend
     restart: always
     ports:

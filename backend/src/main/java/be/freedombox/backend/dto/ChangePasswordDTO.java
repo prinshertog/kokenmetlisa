@@ -10,7 +10,7 @@ import lombok.*;
 public class ChangePasswordDTO {
     @NotBlank
     private String username;
-    @NotBlank
+    /** Verplicht bij je eigen wachtwoord; niet nodig als een admin het wachtwoord van iemand anders reset. */
     private String oldPassword;
     @NotBlank
     private String newPassword;

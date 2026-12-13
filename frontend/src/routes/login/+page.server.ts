@@ -1,13 +1,12 @@
-import { redirect, fail } from "@sveltejs/kit";
+import { redirect, fail, isRedirect } from "@sveltejs/kit";
+import { logout, setSession } from '$lib/methods/session';
 import type { Actions, PageServerLoad } from "./$types";
 import { env } from '$env/dynamic/public';
 const BASE_URL_BACKEND = env.PUBLIC_BASE_URL_BACKEND;
 
 export const actions = {
     logout: async ({ cookies }) => {
-        cookies.delete('bearer', { path: '/' });
-        cookies.delete('username', { path: '/' });
-        cookies.delete('role', { path: '/' });
+        await logout(cookies);
         throw redirect(303, '/login');
     },
     login: async ({ cookies, request }) => {
@@ -25,30 +24,26 @@ export const actions = {
                 body: JSON.stringify(userData)
             });
 
+            if (response.status === 429) {
+                return fail(429, { error: 'Too many failed login attempts, try again later.' });
+            }
             if (!response.ok) {
-                const errorText = await response.json();
-                return fail(400, { error: errorText.error || 'Login failed' });
+                return fail(400, { error: 'Invalid username or password' });
             }
 
             const authData = await response.json();
             
             if (typeof username === 'string') {
-                cookies.set("username", username, {path: "/"});
-                cookies.set("bearer", authData.bearerToken, {
-                    path: "/",
-                    httpOnly: true,
-                    secure: process.env.NODE_ENV === 'production',
-                    sameSite: 'strict'
-                });
-                cookies.set("role", authData.role, {path: "/"});
+                setSession(cookies, username, authData.bearerToken, authData.role);
             }
 
             throw redirect(303, "/dashboard");
         } catch (error) {
-            if (error instanceof redirect) {
+            if (isRedirect(error)) {
                 throw error;
             }
-            return fail(500, { error: 'Login failed. Please try again.' + error });
+            console.error('Login failed:', error);
+            return fail(500, { error: 'Login failed. Please try again.' });
         }
     }
 } satisfies Actions;

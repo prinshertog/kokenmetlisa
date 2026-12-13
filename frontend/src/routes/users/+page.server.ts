@@ -1,4 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { logout } from '$lib/methods/session';
 import type { Actions, PageServerLoad } from './$types';
 import { env } from '$env/dynamic/public';
 import { checkLogin } from '$lib/methods/loginCheck';
@@ -44,9 +45,7 @@ export const load: PageServerLoad = async ({ cookies }) => {
 
 export const actions = {
     logout: async ({ cookies }) => {
-        cookies.delete('bearer', { path: '/' });
-        cookies.delete('username', { path: '/' });
-        cookies.delete('role', { path: '/' });
+        await logout(cookies);
         throw redirect(303, '/login');
     },
     createUser: async ({ request, cookies }) => {
